@@ -2,7 +2,7 @@
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 body{margin:0;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#247b96,#0a334b);color:#143e5a;font:18px Body,sans-serif;text-align:center;touch-action:none}
 main,canvas,section{position:absolute;width:390px;height:844px;inset:0;overflow:hidden}
-main{inset:50% auto auto 50%;transform:translate(-50%,-50%) scale(var(--scale,1));box-shadow:0 0 65px #05293766;background:#83e5f4;isolation:isolate}
+main{inset:50% auto auto 50%;transform:translate(calc(-50% + var(--shift-x,0px)),calc(-50% + var(--shift-y,0px))) scale(var(--scale,1));box-shadow:0 0 65px #05293766;background:#83e5f4;isolation:isolate}
 button,input{border:0;color:inherit;font:21px Soft;touch-action:manipulation}button{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 19px;background:linear-gradient(#fffef8,#eaf7ff);border-radius:32px;box-shadow:inset 2px 4px 6px #fff,inset -2px -5px 8px #b8ddea,0 5px #8cbad1,0 9px 10px #26497335}
 button:active,.held{translate:0 3px;filter:brightness(.92)}button:disabled{opacity:.52;cursor:default}button:focus-visible{outline:4px solid #ffbb23;outline-offset:3px}
 button.hot,button.mint{height:64px;min-width:245px;border:2px solid #fff4d9;color:#fffcf4;font:24px Round;background:linear-gradient(#ff6756,#ee2440);text-shadow:0 3px #b22437;box-shadow:inset 2px 4px 5px #ffae8c,inset -2px -5px 6px #ce1330,0 6px #a41d36,0 11px 14px #76213246}

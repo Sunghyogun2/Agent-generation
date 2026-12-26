@@ -13,9 +13,12 @@ let save={coins:0,best:0,trail:0,runs:[]}
 try{Object.assign(save,JSON.parse(localStorage.getItem('summit-v1')||'{}'))}catch{}
 function persist(){try{localStorage.setItem('summit-v1',JSON.stringify(save))}catch{}}
 let page='loading',r,others=[],room=null,bot='',raceNumber=0,frameTime=0,until=0,acc=0,clock=0,seq=0,flash=0,paused=false,started=false,pauseTime,finalized=false,n=0,serial=0,netTimer,pendingJump=false,target=0,lastOK=0,busy=false,toastTimer
-function scale(){main.style.setProperty('--scale',Math.min(innerWidth/390,innerHeight/844))}
+// Safe-area insets reported by the Telegram Mini App (0 everywhere in browsers).
+const safe={top:0,right:0,bottom:0,left:0}
+function scale(){main.style.setProperty('--scale',Math.min((innerWidth-safe.left-safe.right)/390,(innerHeight-safe.top-safe.bottom)/844))}
 scale();window.addEventListener('resize',scale)
 function toast(t){$('#toast').textContent=t;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').textContent='',2600)}
+function haptic(kind,detail){try{window.Telegram?.WebApp?.HapticFeedback?.[kind]?.(detail)}catch{}}
 function show(k,html){page=k;ui.innerHTML=html;$('#toast').textContent='';let b=window.Telegram?.WebApp?.BackButton;if(b)b[k==='home'?'hide':'show']()}
 function start(){
  if(room)leave();raceNumber=0
@@ -64,6 +67,7 @@ function score(){
  if(finalized)return
  finalized=true
  const {stars,medal,coins}=Course.rate(r)
+ haptic('notificationOccurred',stars===3?'success':stars===2?'warning':'error')
  const before=save.coins
  save.coins+=coins;save.best=save.best?Math.min(save.best,r.time):r.time
  save.runs.push({time:r.time,medal,gifts:r.gifts});save.runs.sort((a,b)=>a.time-b.time);save.runs.length=Math.min(5,save.runs.length);persist()
@@ -95,7 +99,7 @@ function hud(t){
  $('#timer').textContent=r.time.toFixed(2)+'s';$('#gifts').textContent=r.gifts
  $('#fill').style.width=(100*r.z/600)+'%';$('#meters').textContent=Math.floor(r.z)+' / 600 m'
  if(room)$('#place').textContent=(1+others.filter(u=>u.r.z>r.z).length)+' / '+room.users.length
- if(seq!==r.seq){seq=r.seq;flash=t+540;try{window.Telegram?.WebApp?.HapticFeedback?.impactOccurred('light')}catch{}}
+ if(seq!==r.seq){seq=r.seq;flash=t+540;haptic('impactOccurred','light')}
  $('#signal').textContent=t<until?Math.min(3,Math.ceil((until-t)/1000)):t<until+500?'Go!':t<flash?r.msg:''
  $('#boost').textContent=t<until?'Ready':r.slow?'Slowed down':r.boost?'Turbo · 101 km/h':Math.round(Course.speed(r)*3.6)+' km/h'
  $('#hint').textContent=room?'Racing as '+room.users.find(u=>u.id===room.id).name:r.time<5?'Swipe to steer · Tap to jump':'Summit Sprint'
@@ -216,11 +220,34 @@ window.onkeydown=e=>{
  if(k){e.preventDefault();act(k)}
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
-window.initTelegram=()=>{
- let tg=window.Telegram?.WebApp;if(!tg)return
- tg.ready();tg.expand();tg.BackButton?.onClick(back)
- if(tg.isVersionAtLeast?.('7.7'))tg.disableVerticalSwipes()
+// Telegram Mini App setup. The SDK script may finish loading before or after
+// this file (index.html injects it asynchronously), so init runs at most once
+// no matter which order or how many call sites fire. Every call is guarded so
+// an ordinary browser without Telegram keeps working unchanged.
+let telegramOn=false
+function applyInsets(tg){
+ const i=tg&&(tg.safeAreaInset||tg.contentSafeAreaInset)
+ if(!i)return
+ for(let k of ['top','right','bottom','left'])if(Number.isFinite(i[k]))safe[k]=Math.max(0,Math.round(i[k]))
+ main.style.setProperty('--shift-x',((safe.left-safe.right)/2)+'px')
+ main.style.setProperty('--shift-y',((safe.top-safe.bottom)/2)+'px')
+ scale()
 }
+window.initTelegram=()=>{
+ const tg=window.Telegram?.WebApp
+ if(!tg||telegramOn)return
+ telegramOn=true
+ try{tg.ready()}catch{}
+ try{tg.expand()}catch{}
+ try{scale()}catch{}
+ if(tg.isVersionAtLeast?.('7.7'))try{tg.disableVerticalSwipes()}catch{}
+ try{tg.onEvent?.('viewportChanged',scale)}catch{}
+ try{tg.onEvent?.('safeAreaChanged',()=>applyInsets(tg))}catch{}
+ try{applyInsets(tg)}catch{}
+ try{tg.BackButton?.onClick(back)}catch{}
+ if(page!=='home'&&page!=='loading')tg.BackButton?.show?.()
+}
+window.initTelegram()
 loaded.then(async()=>{
  for(let i=0;i<2;i++){
   let src=media[i]
@@ -231,9 +258,13 @@ loaded.then(async()=>{
  start();requestAnimationFrame(draw)
  if(location.protocol!=='file:'){
   fetch('/config.json').then(r=>r.json()).then(v=>bot=v.bot).catch(()=>{})
-  const args=new URLSearchParams(location.search)
+  // Launch parameters are untrusted hints only. A Telegram startapp payload
+  // arrives via the hash params, a plain web link via the query string. A
+  // six-character code prefills the join screen and the rider confirms by
+  // pressing Join — identity is never claimed from any of this.
+  const args=new URLSearchParams(location.search+'&'+location.hash.replace(/^#/,''))
   const code=args.get('room')||args.get('tgWebAppStartParam')||window.Telegram?.WebApp?.initDataUnsafe?.start_param
-  if(code&&/^[A-Z0-9]{6}$/.test(code))friends(code)
+  if(code&&/^[A-Z0-9]{6}$/.test(code)){friends(code);toast('Room '+code+' ready — press Join to confirm')}
  }
 }).catch(()=>{ui.textContent='Could not load the artwork. Please reopen the game.'})
 

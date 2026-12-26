@@ -1,0 +1,12 @@
+# Secrets — the bot token must never be committed
+.env
+.env.local
+*.pem
+
+# Dependencies and logs
+node_modules/
+npm-debug.log*
+
+# OS noise
+.DS_Store
+Thumbs.db

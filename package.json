@@ -1,0 +1,13 @@
+{
+  "name": "gift-drift-summit-sprint",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Penguin snowboard courier race — solo and 2–4 player rooms, with an optional Telegram bot and Mini App entry point.",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test.js && node test-bot.js && node test-room.js && node test-server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
