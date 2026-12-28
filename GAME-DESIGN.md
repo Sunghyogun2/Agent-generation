@@ -18,7 +18,7 @@ Keep the portrait 390 × 844 layout, clay holiday toys, and the same penguin in 
 
 - public/rules.js runs the shared simulation at 60 ticks per second. Base speed is 20 m/s. Boosts give 28 m/s for 1.65 s. A hit slows the rider to 10 m/s for 1.05 s. A lane change takes 0.2 s. Manual jumps last 1 s, and ramps give 1.15 s of airtime.
 - Gifts can be collected in the air. To trigger a ramp or turbo pad the board must be on or near the snow. An airborne rider clears a wall except during takeoff and landing. Finishing time is interpolated at the line.
-- public/draw.js projects the course into the camera and draws the riders, resort and markers. public/game.js handles screens, controls, local records, inventory and network synchronization.
+- The home page (public/index.html) is a game store rendered from public/games.js; each game lives in its own folder. public/play/draw.js projects the course into the camera and draws the riders, resort and markers. public/play/game.js handles screens, controls, local records, inventory and network synchronization. public/safe-area.js combines Telegram's device and content insets for every page.
 - server.js assigns aliases, controls the countdown and simulates each rider from lane and jump inputs. Invite codes open a lobby for 2–4 players. Riders pass through each other. The client predicts movement and corrects it from server snapshots. Idle rooms expire after ten minutes.
 - Extend public/rules.js for new courses or scoring. Keep the course consistent for all riders in a race. Update the tutorial and tests for each rule change.
 

@@ -10,7 +10,10 @@ main{position:absolute;width:390px;height:844px;inset:50% auto auto 50%;transfor
 h1{margin:0;transform:rotate(-5deg);line-height:.93;font-size:72px;font-family:Round;color:#fffdf3;letter-spacing:-2px;-webkit-text-stroke:12px #195575;paint-order:stroke fill;text-shadow:0 3px #b0d6df;filter:drop-shadow(0 5px #113c60) drop-shadow(0 5px 4px #16506b42);position:relative}
 h1 span{display:block;color:#ffda39;text-shadow:0 4px #e98a17}
 .ribbon{width:219px;margin:16px auto 0;background:linear-gradient(#fc6357,#e62742);box-shadow:inset 1px 2px 3px #ffa682,0 4px #a72c40,0 7px 9px #214a7166;border:2px solid #fff6d3;border-radius:13px;padding:6px;color:#fffbee;font:21px Soft;letter-spacing:1px;transform:rotate(-5deg);text-shadow:0 2px #b63232;position:relative}
-.penguin{position:absolute;left:0;right:0;margin:auto;bottom:-8px;width:150px;height:159px;background-repeat:no-repeat;filter:drop-shadow(0 7px 5px #1c4a6b44);z-index:2}
+/* Penguin hero, cropped from the riders atlas exactly like the game menu
+   draws it: atlas 'front' rect (46,34,528,558) on a 1254×1254 sheet, shown
+   at 150 px wide → scale 150/528. */
+.penguin{position:absolute;left:0;right:0;margin:auto;bottom:-8px;width:150px;height:158.5px;background-image:url(riders.png);background-size:356.25px 356.25px;background-position:-13.07px -9.66px;background-repeat:no-repeat;filter:drop-shadow(0 7px 5px #1c4a6b44);z-index:2}
 .card{width:342px;margin:20px auto 0;padding:14px 14px 19px;background:linear-gradient(145deg,#fffef8,#fff4dd);border:5px solid #fffefa;border-radius:37px;box-shadow:inset 0 -5px 10px #ffe3be99,0 7px #e6c19a,0 14px 19px #11557643;position:relative}
 .card:before{content:'';position:absolute;inset:7px;pointer-events:none;border:2px dashed #eccda5;border-radius:26px}
 .card .art{height:152px;border-radius:24px;background-size:cover;background-position:center 24%;border:4px solid #fffefa;box-shadow:inset 0 -8px 14px #14375b1f,0 4px #a9cfe4,0 8px 10px #216b8b2e}
