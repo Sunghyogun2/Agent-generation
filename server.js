@@ -1,8 +1,23 @@
 'use strict'
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),crypto=require('node:crypto')
+// Optional .env file next to server.js. Real environment variables always win.
+try{for(let line of fs.readFileSync(path.join(__dirname,'.env'),'utf8').split(/\r?\n/)){
+ let m=/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=(.*)$/.exec(line)
+ if(m&&!(m[1] in process.env))process.env[m[1]]=m[2].trim().replace(/^(['"])(.*)\1$/,'$2')
+}}catch{}
+const telegramBot=require('./bot.js')
 const Course=require('./public/rules.js'), rooms=new Map(),port=Number(process.env.PORT||8087)
 const bot=/^[A-Za-z0-9_]{5,32}$/.test(process.env.BOT_USERNAME||'')?process.env.BOT_USERNAME:''
-const files=new Map(fs.readdirSync(path.join(__dirname,'public')).map(n=>['/'+n,fs.readFileSync(path.join(__dirname,'public',n))]))
+// Static frontend, straight from public/ — the store page is /, each game
+// lives in its own folder (public/games.js maps ids to launch targets).
+const files=new Map()
+;(function collect(dir,base=''){
+ for(const entry of fs.readdirSync(dir,{withFileTypes:true})){
+  const rel=base+'/'+entry.name
+  if(entry.isDirectory())collect(path.join(dir,entry.name),rel)
+  else files.set(rel,fs.readFileSync(path.join(dir,entry.name)))
+ }
+})(path.join(__dirname,'public'))
 const types={html:'text/html; charset=utf-8',css:'text/css',js:'text/javascript; charset=utf-8',png:'image/png',woff2:'font/woff2'}
 const token=()=>crypto.randomBytes(18).toString('hex')
 function check(cond,msg){if(!cond)throw Error(msg)}
@@ -23,6 +38,9 @@ function advance(room,now){
  }
  if(room.users.every(u=>u.r.done))room.phase='end'
 }
+// Tests pin this clock to make races deterministic; production keeps Date.now.
+let clock=Date.now
+function setClock(fn){clock=fn||Date.now}
 setInterval(()=>{
  const now=Date.now()
  for(let [key,room] of rooms){
@@ -33,9 +51,9 @@ setInterval(()=>{
   }
   advance(room,now)
  }
-},100)
+},100).unref?.()
 function api(data){
- let now=Date.now(),room=data.action==='create'?create():rooms.get(data.code)
+ let now=clock(),room=data.action==='create'?create():rooms.get(data.code)
  check(room,'Room expired or code incorrect.')
  advance(room,now)
  let u=room.users.find(i=>i.key===data.key)
@@ -81,18 +99,33 @@ const server=http.createServer(async(req,res)=>{
  if(req.method==='GET'&&url.pathname==='/config.json'){
   res.setHeader('Content-Type','application/json');return res.end(JSON.stringify({bot}))
  }
- const key=url.pathname==='/'?'/index.html':url.pathname
- if(req.method!=='GET'||!files.has(key)){res.writeHead(404);return res.end()}
+ let key=url.pathname==='/'?'/index.html':url.pathname
+ if(req.method!=='GET'||!files.has(key)){
+  if(req.method==='GET'&&files.has(key.replace(/\/$/,'')+'/index.html'))key=key.replace(/\/$/,'')+'/index.html'
+  else{res.writeHead(404);return res.end()}
+ }
  res.setHeader('Content-Type',types[key.split('.').pop()]||'application/octet-stream')
  res.end(files.get(key))
  }catch(e){res.writeHead(400);res.end(JSON.stringify({error:e instanceof SyntaxError?'Invalid input.':e.message}))}
 })
-server.listen(port,process.env.HOST||'0.0.0.0',()=>{
- console.log('Gift Drift | Summit Sprint\nThis computer    http://localhost:'+port)
- if(!process.env.HOST)for(let adapters of Object.values(os.networkInterfaces()))for(let a of adapters)
- if(!a.internal&&a.family==='IPv4')console.log('Local network    http://'+a.address+':'+port)
- console.log('Keep this window open while racing. Press Ctrl+C to stop.')
- if(process.env.LAUNCH_BROWSER==='yes'&&process.platform==='win32'){
-  require('node:child_process').execFile('rundll32.exe',['url.dll,FileProtocolHandler','http://localhost:'+port+'/'],()=>{})
- }
-})
+function main(){
+ server.listen(port,process.env.HOST||'0.0.0.0',()=>{
+  console.log('Gift Drift | Summit Sprint\nThis computer    http://localhost:'+port)
+  if(!process.env.HOST)for(let adapters of Object.values(os.networkInterfaces()))for(let a of adapters)
+  if(!a.internal&&a.family==='IPv4')console.log('Local network    http://'+a.address+':'+port)
+  console.log('Keep this window open while racing. Press Ctrl+C to stop.')
+  if(process.env.LAUNCH_BROWSER==='yes'&&process.platform==='win32'){
+   require('node:child_process').execFile('rundll32.exe',['url.dll,FileProtocolHandler','http://localhost:'+port+'/'],()=>{})
+  }
+  // Optional Telegram bot. Needs BOT_TOKEN + BOT_USERNAME + APP_URL (HTTPS).
+  // Without them the server stays in token-free local-play mode.
+  if(process.env.BOT_TOKEN)try{
+   const tg=telegramBot.createBot({token:process.env.BOT_TOKEN,username:process.env.BOT_USERNAME,appUrl:process.env.APP_URL})
+   console.log('Telegram bot @'+tg.username+' enabled — /start or /play opens '+tg.appUrl)
+   tg.announce().catch(e=>console.log('Telegram registration failed:',e.message))
+   tg.run().catch(e=>console.log('Telegram polling stopped:',e.message))
+  }catch(e){console.log('Telegram bot disabled:',e.message)}
+ })
+}
+if(require.main===module)main()
+module.exports={api,server,setClock}

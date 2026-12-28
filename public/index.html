@@ -1,10 +1,16 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#1fbcda"><title>Gift Drift · Summit Sprint</title>
-<link rel="stylesheet" href="style.css">
-<script>if(location.protocol==='https:'&&/tgWebApp/.test(location.hash+location.search)){let s=document.createElement('script');s.src='https://telegram.org/js/telegram-web-app.js';s.onload=()=>window.initTelegram?.();document.head.append(s)}</script>
+<meta name="theme-color" content="#1fbcda"><title>Gift Drift · Game Store</title>
+<link rel="stylesheet" href="store.css">
+<script>if(location.protocol==='https:'&&/tgWebApp/.test(location.hash+location.search)){let s=document.createElement('script');s.src='https://telegram.org/js/telegram-web-app.js';s.onload=()=>window.initTelegram?.();s.onerror=()=>{};document.head.append(s)}</script>
 </head><body>
-<main><canvas width="780" height="1688" aria-hidden="true"></canvas><section id="ui"></section><div id="toast" role="status"></div></main>
-<script src="rules.js"></script><script src="draw.js"></script><script src="game.js"></script>
+<main><canvas id="snow" aria-hidden="true"></canvas><div id="page">
+<header class="hero"><div class="scene"></div><div class="fade"></div>
+<h1>GIFT<span>DRIFT</span></h1><div class="ribbon">GAME STORE</div>
+<i class="penguin" aria-hidden="true"></i></header>
+<section id="games" aria-label="Games"></section>
+<p class="note">Gift Drift · Summit Sprint is the current game. New games from the owner will appear here.</p>
+</div></main>
+<script src="games.js"></script><script src="safe-area.js"></script><script src="store.js"></script>
 </body></html>
