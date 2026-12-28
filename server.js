@@ -8,7 +8,16 @@ try{for(let line of fs.readFileSync(path.join(__dirname,'.env'),'utf8').split(/\
 const telegramBot=require('./bot.js')
 const Course=require('./public/rules.js'), rooms=new Map(),port=Number(process.env.PORT||8087)
 const bot=/^[A-Za-z0-9_]{5,32}$/.test(process.env.BOT_USERNAME||'')?process.env.BOT_USERNAME:''
-const files=new Map(fs.readdirSync(path.join(__dirname,'public')).map(n=>['/'+n,fs.readFileSync(path.join(__dirname,'public',n))]))
+// Static frontend, straight from public/ — the store page is /, each game
+// lives in its own folder (public/games.js maps ids to launch targets).
+const files=new Map()
+;(function collect(dir,base=''){
+ for(const entry of fs.readdirSync(dir,{withFileTypes:true})){
+  const rel=base+'/'+entry.name
+  if(entry.isDirectory())collect(path.join(dir,entry.name),rel)
+  else files.set(rel,fs.readFileSync(path.join(dir,entry.name)))
+ }
+})(path.join(__dirname,'public'))
 const types={html:'text/html; charset=utf-8',css:'text/css',js:'text/javascript; charset=utf-8',png:'image/png',woff2:'font/woff2'}
 const token=()=>crypto.randomBytes(18).toString('hex')
 function check(cond,msg){if(!cond)throw Error(msg)}
@@ -90,8 +99,11 @@ const server=http.createServer(async(req,res)=>{
  if(req.method==='GET'&&url.pathname==='/config.json'){
   res.setHeader('Content-Type','application/json');return res.end(JSON.stringify({bot}))
  }
- const key=url.pathname==='/'?'/index.html':url.pathname
- if(req.method!=='GET'||!files.has(key)){res.writeHead(404);return res.end()}
+ let key=url.pathname==='/'?'/index.html':url.pathname
+ if(req.method!=='GET'||!files.has(key)){
+  if(req.method==='GET'&&files.has(key.replace(/\/$/,'')+'/index.html'))key=key.replace(/\/$/,'')+'/index.html'
+  else{res.writeHead(404);return res.end()}
+ }
  res.setHeader('Content-Type',types[key.split('.').pop()]||'application/octet-stream')
  res.end(files.get(key))
  }catch(e){res.writeHead(400);res.end(JSON.stringify({error:e instanceof SyntaxError?'Invalid input.':e.message}))}

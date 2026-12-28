@@ -16,6 +16,9 @@
 const ROOM_CODE=/^[A-Z0-9]{6}$/
 const BOT_USERNAME=/^[A-Za-z0-9_]{5,32}$/
 const BOT_TOKEN=/^[0-9]{5,32}:[A-Za-z0-9_-]{25,}$/
+// The game store manifest (public/games.js) drives the /play launch target and
+// the command descriptions. The store itself is always the APP_URL root page.
+const games=(()=>{try{return require('./public/games.js')}catch{return []}})()
 
 function check(cond,msg){if(!cond)throw Error(msg)}
 
@@ -73,15 +76,22 @@ function createBot(options={}){
  const pollTimeout=options.pollTimeout??25
  const retryDelay=options.retryDelay??3000
 
+ const first=games[0]
+ // The store lives at the APP_URL root; the first manifest entry is the
+ // default game that /play launches and room deep links forward to.
+ const gameUrl=()=>first?new URL(first.url,appUrl).toString():appUrl
  function playKeyboard(){
-  return {inline_keyboard:[[{text:'Open Summit Sprint',web_app:{url:appUrl}}]]}
+  return {inline_keyboard:[[{text:'Open the game store',web_app:{url:appUrl}}]]}
+ }
+ function launchKeyboard(){
+  return {inline_keyboard:[[{text:first?'Play '+first.title:'Play',web_app:{url:gameUrl()}}]]}
  }
  function joinKeyboard(code){
   return {inline_keyboard:[
    [{text:'Join room '+code,url:joinLink(username,code)}],
-   [{text:'Open Summit Sprint',web_app:{url:appUrl}}]]}
+   [{text:'Join in the Mini App',web_app:{url:gameUrl()+'?room='+code}}]]}
  }
- const WELCOME='❄ Welcome to Gift Drift · Summit Sprint!\n\nA penguin courier, 600 metres of winding piste and a trail of presents. Ride solo, or create a room and race up to three friends.\n\nTap the button below to open the Mini App.'
+ const WELCOME='❄ Welcome to Gift Drift!\n\nThe game store is open: ride Summit Sprint solo, or create a room and race up to three friends.\n\nTap the button below to open the store.'
  const roomMessage=code=>'Room '+code+' is waiting on the hill.\n\nOpen the Mini App with the button below, then press Join to confirm your seat. Rooms hold 2–4 riders and the host starts the countdown.'
 
  // Pure message composer: command plus validated payload in, text and buttons
@@ -89,6 +99,7 @@ function createBot(options={}){
  function replyFor(command,payload=''){
   if(command==='start'&&ROOM_CODE.test(payload))
    return {text:roomMessage(payload),reply_markup:joinKeyboard(payload)}
+  if(command==='play')return {text:first?'Snowboard ready — '+first.title+'.':'The store is open.',reply_markup:launchKeyboard()}
   return {text:WELCOME,reply_markup:playKeyboard()}
  }
 
@@ -107,13 +118,13 @@ function createBot(options={}){
    reply_markup:out.reply_markup,link_preview_options:{is_disabled:true}})
  }
 
- // Registers the command menu and the chat menu button ("Play" entry point)
- // that opens the Mini App. Runs once at startup.
+ // Registers the command menu and the chat menu button, which opens the game
+ // store (the Mini App root). Runs once at startup.
  async function announce(){
   await call('setMyCommands',{commands:[
-   {command:'start',description:'Welcome and open the race'},
-   {command:'play',description:'Play Summit Sprint'}]})
-  await call('setChatMenuButton',{menu_button:{type:'web_app',text:'Summit Sprint',web_app:{url:appUrl}}})
+   {command:'start',description:'Open the game store'},
+   {command:'play',description:first?'Play '+first.title:'Play a game'}]})
+  await call('setChatMenuButton',{menu_button:{type:'web_app',text:'Games',web_app:{url:appUrl}}})
   return true
  }
 

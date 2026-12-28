@@ -1,4 +1,4 @@
-@font-face{font-family:Round;src:url(Round.woff2)}@font-face{font-family:Soft;src:url(Soft.woff2)}@font-face{font-family:Body;src:url(Body.woff2)}
+@font-face{font-family:Round;src:url(../Round.woff2)}@font-face{font-family:Soft;src:url(../Soft.woff2)}@font-face{font-family:Body;src:url(../Body.woff2)}
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 body{margin:0;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#247b96,#0a334b);color:#143e5a;font:18px Body,sans-serif;text-align:center;touch-action:none}
 main,canvas,section{position:absolute;width:390px;height:844px;inset:0;overflow:hidden}

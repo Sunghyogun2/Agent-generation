@@ -18,11 +18,19 @@ try{
  // --- static files -----------------------------------------------------------
  const index=await fetch(base+'/')
  assert.equal(index.status,200)
- assert.match(await index.text(),/<title>Gift Drift · Summit Sprint<\/title>/)
- const css=await fetch(base+'/style.css')
+ assert.match(await index.text(),/<title>Gift Drift · Game Store<\/title>/)
+ const game=await fetch(base+'/play/')
+ assert.equal(game.status,200)
+ assert.match(await game.text(),/<title>Gift Drift · Summit Sprint<\/title>/)
+ assert.equal((await fetch(base+'/play')).status,200,'directory path without slash resolves too')
+ const css=await fetch(base+'/play/style.css')
  assert.equal(css.headers.get('content-type'),'text/css')
  assert.equal(css.status,200)
+ assert.equal((await fetch(base+'/games.js')).status,200)
+ assert.equal((await fetch(base+'/safe-area.js')).status,200)
+ assert.equal((await fetch(base+'/rules.js')).status,200,'shared simulation stays at the root')
  assert.equal((await fetch(base+'/missing.js')).status,404)
+ assert.equal((await fetch(base+'/nope/')).status,404)
  assert.equal((await fetch(base+'/../server.js')).status,404,'path traversal is not served')
 
  // --- /config.json exposes the public username only, never the token ----------

@@ -13,17 +13,26 @@ let save={coins:0,best:0,trail:0,runs:[]}
 try{Object.assign(save,JSON.parse(localStorage.getItem('summit-v1')||'{}'))}catch{}
 function persist(){try{localStorage.setItem('summit-v1',JSON.stringify(save))}catch{}}
 let page='loading',r,others=[],room=null,bot='',raceNumber=0,frameTime=0,until=0,acc=0,clock=0,seq=0,flash=0,paused=false,started=false,pauseTime,finalized=false,n=0,serial=0,netTimer,pendingJump=false,target=0,lastOK=0,busy=false,toastTimer
-// Safe-area insets reported by the Telegram Mini App (0 everywhere in browsers).
-const safe={top:0,right:0,bottom:0,left:0}
-function scale(){main.style.setProperty('--scale',Math.min((innerWidth-safe.left-safe.right)/390,(innerHeight-safe.top-safe.bottom)/844))}
+// Viewport insets from the shared helper (SafeArea.fromTelegram combines the
+// device safeAreaInset and Telegram's contentSafeAreaInset, e.g. a 76 px
+// header with zero device inset). Zeros everywhere in ordinary browsers.
+const inset={top:0,right:0,bottom:0,left:0}
+function scale(){main.style.setProperty('--scale',Math.min((innerWidth-inset.left-inset.right)/390,(innerHeight-inset.top-inset.bottom)/844))}
 scale();window.addEventListener('resize',scale)
+function applyInsets(){
+ const tg=window.Telegram?.WebApp
+ if(tg&&window.SafeArea)Object.assign(inset,SafeArea.fromTelegram(tg))
+ main.style.setProperty('--shift-x',((inset.left-inset.right)/2)+'px')
+ main.style.setProperty('--shift-y',((inset.top-inset.bottom)/2)+'px')
+ scale()
+}
 function toast(t){$('#toast').textContent=t;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').textContent='',2600)}
 function haptic(kind,detail){try{window.Telegram?.WebApp?.HapticFeedback?.[kind]?.(detail)}catch{}}
-function show(k,html){page=k;ui.innerHTML=html;$('#toast').textContent='';let b=window.Telegram?.WebApp?.BackButton;if(b)b[k==='home'?'hide':'show']()}
+function show(k,html){page=k;ui.innerHTML=html;$('#toast').textContent='';window.Telegram?.WebApp?.BackButton?.show?.()}
 function start(){
  if(room)leave();raceNumber=0
  paused=false;started=false;others=[]
- show('home',pos(31,'<span class="pill">'+sprite('star',25)+save.coins+'</span>'+btn('help','?','circle','How to play'),'row split')+
+ show('home',pos(31,'<span class="pill">'+sprite('star',25)+save.coins+'</span><span class="row">'+btn('store',icon('home'),'circle','Game store')+btn('help','?','circle','How to play')+'</span>','row split')+
  pos(82,'<h1>GIFT<span>DRIFT</span></h1>')+pos(244,'Summit Sprint','ribbon')+
  row(601,btn('solo',icon('go')+'Solo ride','hot','Solo ride'))+
  row(689,btn('friends',icon('group')+'Race friends','mint','Race friends'))+
@@ -178,6 +187,7 @@ async function invite(){
 }
 function act(k){
  if(k==='home'){if(!room)serial++;busy=false;start()}
+ if(k==='store')goStore()
  if(k==='help')help()
  if(k==='records')records()
  if(k==='shop')trails()
@@ -211,7 +221,9 @@ ui.onpointermove=e=>{
 ui.onpointerup=e=>{if(drag&&!drag.moved)rideInput(target,true);drag=null}
 ui.onpointercancel=()=>drag=null
 ui.onclick=e=>{const k=e.target.closest('button')?.dataset.act;if(k&&(!['left','right','jump'].includes(k)||!e.detail))act(k)}
-function back(){if(page==='race'&&!room){if(paused)resume();else pause()}else if(page!=='home')act('home')}
+// Return to the game store (one level above every game page).
+function goStore(){if(location.protocol==='file:')return toast('The game store lives at the site root.');location.assign('../')}
+function back(){if(page==='race'&&!room){if(paused)resume();else pause()}else if(page!=='home')act('home');else goStore()}
 window.onkeydown=e=>{
  if(e.key==='Escape'){back();return}
  if(e.target.tagName==='INPUT'){if(e.key==='Enter')act('join');return}
@@ -225,14 +237,6 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
 // no matter which order or how many call sites fire. Every call is guarded so
 // an ordinary browser without Telegram keeps working unchanged.
 let telegramOn=false
-function applyInsets(tg){
- const i=tg&&(tg.safeAreaInset||tg.contentSafeAreaInset)
- if(!i)return
- for(let k of ['top','right','bottom','left'])if(Number.isFinite(i[k]))safe[k]=Math.max(0,Math.round(i[k]))
- main.style.setProperty('--shift-x',((safe.left-safe.right)/2)+'px')
- main.style.setProperty('--shift-y',((safe.top-safe.bottom)/2)+'px')
- scale()
-}
 window.initTelegram=()=>{
  const tg=window.Telegram?.WebApp
  if(!tg||telegramOn)return
@@ -242,10 +246,11 @@ window.initTelegram=()=>{
  try{scale()}catch{}
  if(tg.isVersionAtLeast?.('7.7'))try{tg.disableVerticalSwipes()}catch{}
  try{tg.onEvent?.('viewportChanged',scale)}catch{}
- try{tg.onEvent?.('safeAreaChanged',()=>applyInsets(tg))}catch{}
- try{applyInsets(tg)}catch{}
+ try{tg.onEvent?.('safeAreaChanged',applyInsets)}catch{}
+ try{tg.onEvent?.('contentSafeAreaChanged',applyInsets)}catch{}
+ try{applyInsets()}catch{}
  try{tg.BackButton?.onClick(back)}catch{}
- if(page!=='home'&&page!=='loading')tg.BackButton?.show?.()
+ tg.BackButton?.show?.()
 }
 window.initTelegram()
 loaded.then(async()=>{

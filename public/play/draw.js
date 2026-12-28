@@ -4,7 +4,7 @@ const atlas={
  front:[0,46,34,528,558],back:[0,671,36,508,555],tree:[0,90,660,442,569],house:[0,642,686,575,535],
  gift:[1,407,54,275,298],mint:[1,763,51,276,300],cup:[1,24,400,320,310],star:[1,398,399,289,285],heart:[1,751,421,300,257],
  fox:[1,29,744,313,329],bear:[1,385,740,313,334],deer:[1,730,749,337,325],bunny:[1,1089,741,344,334]}
-const media=['riders.png','toys.png','resort.png'],pics=media.map(src=>{let im=new Image();im.src=src;return im})
+const media=['../riders.png','../toys.png','../resort.png'],pics=media.map(src=>{let im=new Image();im.src=src;return im})
 const loaded=Promise.all(pics.map(im=>im.decode()).concat(['Soft','Round','Body'].map(f=>document.fonts.load('20px '+f))))
 function sprite(name,w,angle=0){
  const [i,x,y,a,b]=atlas[name],s=w/a
